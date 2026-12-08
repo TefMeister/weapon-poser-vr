@@ -1,18 +1,18 @@
-r"""nav_test.py -- Hand Poser's controller scheme in Gun Poser (2026-11-24): LT picks a section, the left stick walks its sliders,
+r"""nav_test.py -- Hand Poser's controller scheme in Weapon Poser (Gun Poser until 2026-12-08; 2026-11-24): LT picks a section, the left stick walks its sliders,
 the right stick tunes, A ticks, B unticks the section, X undo / Y redo on the last slider only, a held grip stops everything.
 Against a pretend Village (a test folder with a fresh zones_state.json) and a pretend Window View block (the controllers), in
 build\navtest only: no real game, no real mouse (clicks are posted to the window), no real settings (--data).
 
     python test\nav_test.py            -> PASS / FAIL lines, build\navtest\*.png
 
-Needs Window View and the real Gun Poser closed (the controller block and the window title are the same)."""
+Needs Window View and the real Weapon Poser closed (the controller block and the window title are the same)."""
 import ctypes, json, mmap, os, shutil, struct, subprocess, sys, threading, time
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 T = os.path.join(ROOT, "build", "navtest")
-TITLE = "Gun Poser"
+TITLE = "Weapon Poser"
 user32 = ctypes.windll.user32
 CTRL_MODE, STICK_Y, SQUEEZE_R, BUTTONS, LSTICK_Y, STICK_X, LSTICK_X = 536, 580, 576, 584, 624, 636, 640
 B_A, B_Y, B_B, B_X = 1, 2, 4, 8
@@ -101,14 +101,15 @@ def main():
     threading.Thread(target=keep_state, daemon=True).start()
     wv = mmap.mmap(-1, 644, tagname=r"Local\FlatToVR_WindowView_v2")
     put_i(wv, CTRL_MODE, 1)
-    app = subprocess.Popen([os.path.join(ROOT, "dist", "GunPoser.exe"), "--game", os.path.join(T, "FakeVillage"), "--data", os.path.join(T, "appdata")])
+    app = subprocess.Popen([os.path.join(ROOT, "dist", "WeaponPoser.exe"), "--game", os.path.join(T, "FakeVillage"), "--data", os.path.join(T, "appdata")])
     try:
         time.sleep(4)
         hwnd = user32.FindWindowW(None, TITLE)
         check("the window is up", bool(hwnd))
         kids = children(hwnd)
-        head = [h for h, t in kids if t.startswith("THE GUN IN THE RIGHT HAND")]
-        check("the gun's box is there", bool(head), ", ".join(sorted(set(t for _, t in kids if t))[:12]))
+        head = [h for h, t in kids if t.startswith("THE WEAPON IN THE RIGHT HAND")]   # "THE GUN ..." until 2026-12-08
+        check("the weapon's box is there", bool(head), ", ".join(sorted(set(t for _, t in kids if t))[:12]))
+        check("the box has the SIZE row", any(t == "smaller / bigger" for _, t in kids))
         check("one undo pair on the window", sum(1 for _, t in kids if t == "↶") == 1 and sum(1 for _, t in kids if t == "↷") == 1)
         if not head:
             return
@@ -158,6 +159,19 @@ def main():
         pulse(wv, BUTTONS, B_A, as_int=True)   # A: pressed
         grab("5-undo-button.png")
         check("LS reaches the undo button and A presses it", bool(clear) and zone("pitch") == 0.0, "pitch=%s" % zone("pitch"))
+
+        # 2026-12-08: the SIZE slider (Weapon Poser): the seventh row, a change in percent written as aim.size
+        if clear:
+            post_click(clear[0], middle=True)  # LT: the ticks row unticked
+        post_click(head[0], middle=True)       # LT: the weapon's section ticked, its first slider selected
+        for _ in range(6):
+            pulse(wv, LSTICK_Y, -1.0)          # LS down six times: past the six aim / move rows to SIZE
+        pulse(wv, STICK_X, 1.0)                # RS right: one step (1 %)
+        s1 = zone("size")
+        grab("6-size.png")
+        check("LS reaches SIZE and RS steps it by 1 %", s1 == 1.0, "size=%s pitch=%s" % (s1, zone("pitch")))
+        pulse(wv, BUTTONS, B_X, as_int=True)   # X: undo
+        check("X undoes the size step", zone("size") == 0.0, "size=%s" % zone("size"))
     finally:
         h = user32.FindWindowW(None, TITLE)
         if h:
