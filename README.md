@@ -31,6 +31,14 @@ Visceral RE8 itself; without it the window opens but has nothing to move.
 
 Or build it yourself: `build.bat` (only the C# compiler that ships with Windows), then `install.ps1`.
 
+## "Unknown Publisher"
+
+Weapon Poser is not signed with a paid certificate, so Windows may call it "Unknown Publisher", and PowerShell may ask before it runs `install.ps1` from a downloaded zip. That is expected for a small free tool and it is safe to go on: choose **Run** (or right-click the zip, **Properties**, tick **Unblock**, then unzip again).
+
+## Taking it off
+
+Close it, then delete the folder `%LOCALAPPDATA%\Programs\WeaponPoser` and the **Weapon Poser** icon on the desktop. Its settings are in `%APPDATA%\GripZonesVR`, which Grip Zones shares: delete that folder only when neither is used any more. The weapon poses you saved sit in each game's own folder (under `reframework\data`) and belong to that game's mod: leave them, unless you are taking the mod off too.
+
 ## Credits
 
 Part of the helper apps made with Visceral RE8; the window parts come from Grip Zones (see `shared/`).
